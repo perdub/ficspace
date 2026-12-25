@@ -1,0 +1,43 @@
+@page "/account/login"
+@model Ficspace.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Вход";
+}
+
+<div class="mx-auto max-w-md">
+    <div class="card">
+        <h1 class="text-2xl font-bold">Вход в Ficspace</h1>
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="mt-4 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">@Model.ErrorMessage</div>
+        }
+        <form method="post" class="mt-5 space-y-4">
+            @Html.AntiForgeryToken()
+            <div>
+                <label class="mb-1 block text-sm font-medium">Email или имя пользователя</label>
+                <input asp-for="Login" class="input" autocomplete="username" />
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium">Пароль</label>
+                <input asp-for="Password" type="password" class="input" autocomplete="current-password" />
+            </div>
+            <label class="flex items-center gap-2 text-sm">
+                <input asp-for="RememberMe" type="checkbox" class="rounded" />
+                Запомнить меня
+            </label>
+            <button type="submit" class="btn btn-primary w-full">Войти</button>
+        </form>
+
+        @if (Model.HasGoogle)
+        {
+            <form method="post" action="/account/external-login?provider=Google" class="mt-4 border-t border-stone-200 pt-4 dark:border-zinc-800">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-secondary w-full">Войти через Google</button>
+            </form>
+        }
+
+        <p class="mt-4 text-center text-sm text-stone-500 dark:text-zinc-400">
+            Нет аккаунта? <a href="/account/register" class="text-indigo-600 underline">Регистрация</a>
+        </p>
+    </div>
+</div>

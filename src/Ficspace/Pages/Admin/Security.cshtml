@@ -1,0 +1,71 @@
+@page "/admin/security"
+@model Ficspace.Pages.Admin.SecurityModel
+@{
+    ViewData["Title"] = "Админка: безопасность и настройки";
+}
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold">Админка: безопасность и челленджи</h1>
+    <div class="flex flex-wrap gap-2">
+        <a href="/admin/security" class="btn btn-primary py-1.5">Безопасность</a>
+        <a href="/admin/scopes" class="btn btn-secondary py-1.5">Скоупы и лимиты</a>
+        <a href="/admin/slugs" class="btn btn-secondary py-1.5">Короткие адреса (@Model.PendingClaimsCount)</a>
+    </div>
+</div>
+
+<div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div class="card py-3"><div class="text-xs text-stone-500">Пользователи</div><div class="text-2xl font-bold">@Model.UsersCount</div></div>
+    <div class="card py-3"><div class="text-xs text-stone-500">Фанфики</div><div class="text-2xl font-bold">@Model.FanficsCount</div></div>
+    <div class="card py-3"><div class="text-xs text-stone-500">Главы</div><div class="text-2xl font-bold">@Model.ChaptersCount</div></div>
+    <div class="card py-3"><div class="text-xs text-stone-500">Медиа (объём)</div><div class="text-2xl font-bold">@((Model.TotalMediaBytes / 1048576.0).ToString("F1")) МБ</div></div>
+    <div class="card py-3"><div class="text-xs text-stone-500">Оверрайды прав</div><div class="text-2xl font-bold">@Model.ActiveOverridesCount</div></div>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.Message))
+{
+    <div class="mb-4 rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700">@Model.Message</div>
+}
+
+<form method="post" class="card space-y-5">
+    @Html.AntiForgeryToken()
+    <h2 class="text-lg font-semibold">Глобальные параметры Argon2id PoW</h2>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+            <label class="mb-1 block text-xs font-medium">Сложность (нули hex, 1–4)</label>
+            <input asp-for="PowDifficulty" type="number" min="1" max="4" class="input" />
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium">Память, КБ (1024–65536)</label>
+            <input asp-for="PowMemoryKb" type="number" min="1024" max="65536" step="1024" class="input" />
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium">Итерации (1–6)</label>
+            <input asp-for="PowIterations" type="number" min="1" max="6" class="input" />
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium">Параллелизм (1–4)</label>
+            <input asp-for="PowParallelism" type="number" min="1" max="4" class="input" />
+        </div>
+    </div>
+
+    <div>
+        <label class="mb-1 block text-sm font-medium">Адреса, требующие челлендж (по одному префиксу на строку)</label>
+        <textarea asp-for="ChallengePaths" rows="5" class="input font-mono text-xs"></textarea>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+            <label class="mb-1 block text-sm font-medium">Дефолтная квота медиа на пользователя (МБ)</label>
+            <input asp-for="DefaultUserQuotaMb" type="number" min="1" max="1024" class="input" />
+        </div>
+        <label class="flex items-center gap-3 rounded-xl border border-stone-200 p-3 text-sm dark:border-zinc-800">
+            <input asp-for="RequireBodyHashHeader" type="checkbox" class="rounded" />
+            <span>
+                <strong>Строго требовать <code>X-Body-Sha256</code></strong> для JSON API
+                <span class="block text-xs text-stone-500">Автоматически добавляется на фронте через Axios-интерцептор (<code>window.fsHttp</code>).</span>
+            </span>
+        </label>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Сохранить настройки</button>
+</form>

@@ -1,0 +1,94 @@
+@page "/account/register"
+@model Ficspace.Pages.Account.RegisterModel
+@{
+    ViewData["Title"] = "Регистрация";
+}
+
+<div class="mx-auto max-w-md">
+    <div class="card">
+        <h1 class="text-2xl font-bold">Регистрация</h1>
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="mt-4 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">@Model.ErrorMessage</div>
+        }
+        <form method="post" class="mt-5 space-y-4" id="register-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="PowSalt" value="@Model.PowTask.Salt" />
+            <input type="hidden" name="PowDifficulty" value="@Model.PowTask.Difficulty" />
+            <input type="hidden" name="PowMemoryKb" value="@Model.PowTask.MemoryKb" />
+            <input type="hidden" name="PowIterations" value="@Model.PowTask.Iterations" />
+            <input type="hidden" name="PowParallelism" value="@Model.PowTask.Parallelism" />
+            <input type="hidden" name="PowExpires" value="@Model.PowTask.ExpiresUnix" />
+            <input type="hidden" name="PowSignature" value="@Model.PowTask.Signature" />
+            <input type="hidden" name="PowNonce" id="pow-nonce" value="" />
+
+            <div>
+                <label class="mb-1 block text-sm font-medium">Имя пользователя (латиница)</label>
+                <input asp-for="UserName" class="input" placeholder="my-nick" />
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium">Отображаемое имя</label>
+                <input asp-for="DisplayName" class="input" placeholder="Как вас подписывать" />
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium">Email</label>
+                <input asp-for="Email" type="email" class="input" />
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium">Пароль</label>
+                <input asp-for="Password" type="password" class="input" />
+            </div>
+
+            <div class="text-xs text-stone-500 dark:text-zinc-400" id="pow-status">
+                Защита от спама: браузер автоматически решит Argon2id челлендж при отправке.
+            </div>
+            <button type="submit" class="btn btn-primary w-full" id="register-submit">Создать аккаунт</button>
+        </form>
+        <p class="mt-4 text-center text-xs text-stone-500 dark:text-zinc-400">
+            Регистрируясь, вы соглашаетесь с <a href="/rules" class="underline">правилами платформы</a>.
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/hash-wasm@4.12.0/dist/argon2.umd.min.js"></script>
+    <script>
+        const form = document.getElementById('register-form');
+        const nonceInput = document.getElementById('pow-nonce');
+        const statusEl = document.getElementById('pow-status');
+        const submitBtn = document.getElementById('register-submit');
+
+        form.addEventListener('submit', async (e) => {
+            if (nonceInput.value) return;
+            e.preventDefault();
+            submitBtn.disabled = true;
+            statusEl.textContent = 'Проверка браузера (Argon2id PoW)...';
+
+            const salt = '@Model.PowTask.Salt';
+            const prefix = '0'.repeat(@Model.PowTask.Difficulty);
+            const memorySize = @Model.PowTask.MemoryKb;
+            const iterations = @Model.PowTask.Iterations;
+            const parallelism = @Model.PowTask.Parallelism;
+            let nonce = 0;
+
+            while (true) {
+                const hex = await hashwasm.argon2id({
+                    password: String(nonce),
+                    salt,
+                    parallelism,
+                    iterations,
+                    memorySize,
+                    hashLength: 32,
+                    outputType: 'hex'
+                });
+                if (hex.startsWith(prefix)) {
+                    nonceInput.value = String(nonce);
+                    statusEl.textContent = 'Проверка Argon2id пройдена!';
+                    form.submit();
+                    return;
+                }
+                nonce++;
+            }
+        });
+    </script>
+}

@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ficspace/Ficspace.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ficspace.Tests/Ficspace.Tests.csproj" />
+  </Folder>
+</Solution>

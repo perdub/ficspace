@@ -1,0 +1,67 @@
+@page "/studio/fics/new"
+@model Ficspace.Pages.Studio.Fics.NewModel
+@{
+    ViewData["Title"] = "Новый фанфик";
+}
+
+<div class="mx-auto max-w-2xl">
+    <h1 class="mb-6 text-2xl font-bold">Новый фанфик</h1>
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="mb-4 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700">@Model.ErrorMessage</div>
+    }
+    <form method="post" class="card space-y-4">
+        @Html.AntiForgeryToken()
+        <div>
+            <label class="mb-1 block text-sm font-medium">Название</label>
+            <input asp-for="Title" class="input" />
+        </div>
+        <div>
+            <label class="mb-1 block text-sm font-medium">Аннотация</label>
+            <textarea asp-for="Summary" rows="4" class="input"></textarea>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <label class="mb-1 block text-sm font-medium">Рейтинг</label>
+                <select asp-for="Rating" class="input">
+                    @foreach (ContentRating r in Enum.GetValues(typeof(ContentRating)))
+                    {
+                        <option value="@r">@ContentAccessService.RatingLabel(r)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium">Видимость</label>
+                <select asp-for="Visibility" class="input">
+                    @foreach (Visibility v in Enum.GetValues(typeof(Visibility)))
+                    {
+                        <option value="@v">@ContentAccessService.VisibilityLabel(v)</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div>
+            <label class="mb-1 block text-sm font-medium">Фандомы</label>
+            <div class="flex flex-wrap gap-2">
+                @foreach (var f in Model.AllFandoms)
+                {
+                    <label class="badge cursor-pointer bg-stone-100 text-stone-700 dark:bg-zinc-800 dark:text-zinc-200">
+                        <input type="checkbox" name="FandomIds" value="@f.Id" class="mr-1" /> @f.Name
+                    </label>
+                }
+            </div>
+        </div>
+        <div>
+            <label class="mb-1 block text-sm font-medium">Теги и предупреждения</label>
+            <div class="flex flex-wrap gap-2">
+                @foreach (var t in Model.AllTags)
+                {
+                    <label class="badge cursor-pointer bg-stone-100 text-stone-700 dark:bg-zinc-800 dark:text-zinc-200">
+                        <input type="checkbox" name="TagIds" value="@t.Id" class="mr-1" /> @t.Name
+                    </label>
+                }
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full">Создать и перейти к главам</button>
+    </form>
+</div>

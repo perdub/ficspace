@@ -1,0 +1,49 @@
+@page "/account/claims"
+@model Ficspace.Pages.Account.ClaimsModel
+@{
+    ViewData["Title"] = "Заявки на короткий адрес";
+}
+
+<h1 class="mb-6 text-2xl font-bold">Короткий адрес (example.com/name)</h1>
+
+<div class="grid gap-8 lg:grid-cols-2">
+    <div class="card">
+        <h2 class="text-lg font-semibold">Новая заявка</h2>
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="mt-3 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700">@Model.ErrorMessage</div>
+        }
+        @if (!string.IsNullOrEmpty(Model.Message))
+        {
+            <div class="mt-3 rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700">@Model.Message</div>
+        }
+        <form method="post" class="mt-4 space-y-3">
+            @Html.AntiForgeryToken()
+            <input asp-for="RequestedSlug" class="input" placeholder="желаемый-адрес" />
+            <select asp-for="TargetType" class="input">
+                <option value="User">Мой профиль</option>
+                <option value="Fanfic">Фанфик (укажите slug)</option>
+                <option value="Fandom">Фандом (укажите slug)</option>
+            </select>
+            <input asp-for="TargetId" class="input" placeholder="slug фанфика/фандома (если выбрано)" />
+            <textarea asp-for="Comment" rows="2" class="input" placeholder="Комментарий к заявке"></textarea>
+            <button type="submit" class="btn btn-primary w-full">Отправить заявку</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2 class="mb-4 text-lg font-semibold">Мои заявки</h2>
+        <div class="space-y-3">
+            @foreach (var r in Model.MyRequests)
+            {
+                <div class="rounded-xl border border-stone-200 p-3 text-sm dark:border-zinc-800">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold">/@r.RequestedSlug</span>
+                        <span class="badge bg-stone-100 text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">@r.Status</span>
+                    </div>
+                    <div class="text-xs text-stone-500">@r.TargetType → @r.TargetId</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

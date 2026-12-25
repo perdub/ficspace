@@ -1,0 +1,127 @@
+@page "/studio/chapters/{id:int}/edit"
+@model Ficspace.Pages.Studio.Chapters.EditModel
+@{
+    ViewData["Title"] = $"Редактор: {Model.Chapter.Title}";
+}
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <a href="/studio/fics/@Model.Fic.Id" class="text-sm text-indigo-600 hover:underline">← @Model.Fic.Title</a>
+        <h1 class="mt-1 text-2xl font-bold">Редактор главы @Model.Chapter.OrderIndex</h1>
+    </div>
+    <a href="/read/@Model.Fic.Slug/@Model.Chapter.OrderIndex" class="btn btn-secondary">Открыть читалку</a>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="mb-4 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">@Model.ErrorMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.Message))
+{
+    <div class="mb-4 rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700">@Model.Message</div>
+}
+
+<form method="post" class="space-y-4" id="chapter-form">
+    @Html.AntiForgeryToken()
+    <div class="card grid gap-3 sm:grid-cols-3">
+        <input asp-for="Title" class="input sm:col-span-2" placeholder="Название главы" />
+        <select asp-for="Visibility" class="input">
+            @foreach (Visibility v in Enum.GetValues(typeof(Visibility)))
+            {
+                <option value="@v">@ContentAccessService.VisibilityLabel(v)</option>
+            }
+        </select>
+    </div>
+
+    <div class="card space-y-3" x-data="{ tab: 'write', previewHtml: '', extUrl: '', extTitle: '', statusMsg: '' }">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3 dark:border-zinc-800">
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" onclick="wrapSelection('**','**')"><b>Ж</b></button>
+                <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" onclick="wrapSelection('*','*')"><i>К</i></button>
+                <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" onclick="wrapSelection('~~','~~')"><s>З</s></button>
+                <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" onclick="insertText('\n> ')">Цитата</button>
+                <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" onclick="insertText('\n<details><summary>Спойлер</summary>\n\nТекст\n\n</details>\n')">Спойлер</button>
+                <label class="btn btn-secondary cursor-pointer px-2.5 py-1 text-xs">
+                    Загрузить файл
+                    <input type="file" class="hidden" accept="image/*,audio/*" onchange="uploadMedia(this)" />
+                </label>
+                <select class="input w-auto py-1 text-xs" onchange="if(this.value){ insertText(`[[chapter:${this.value}|${this.options[this.selectedIndex].text}]]`); this.value=''; }">
+                    <option value="">Ссылка на главу…</option>
+                    @foreach (var s in Model.SiblingChapters)
+                    {
+                        <option value="@s.Id">Глава @s.OrderIndex: @s.Title</option>
+                    }
+                </select>
+            </div>
+
+            <div class="flex gap-1.5">
+                <button type="button" class="btn px-3 py-1 text-xs" :class="tab==='write' ? 'btn-primary' : 'btn-secondary'" @@click="tab='write'">Текст</button>
+                <button type="button" class="btn px-3 py-1 text-xs" :class="tab==='preview' ? 'btn-primary' : 'btn-secondary'"
+                        @@click="tab='preview'; const r = await fetch('/api/markdown/preview', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ content: document.getElementById('md-input').value, fanficId: @Model.Fic.Id }) }); if(r.ok){ const d = await r.json(); previewHtml = d.html; }">
+                    Предпросмотр
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <input type="url" x-model="extUrl" class="input flex-1 text-xs" placeholder="Внешний URL картинки или аудио (проверится на SSRF и закэшируется)" />
+            <input type="text" x-model="extTitle" class="input w-44 text-xs" placeholder="Подпись" />
+            <button type="button" class="btn btn-secondary py-1 text-xs"
+                    @@click="statusMsg='Проверка и кэширование…'; const r = await fetch('/api/media/external', { method:'POST', headers:{'Content-Type':'application/json','RequestVerificationToken':document.querySelector('meta[name=csrf-token]').content}, body: JSON.stringify({ url: extUrl, title: extTitle, fanficId: @Model.Fic.Id, chapterId: @Model.Chapter.Id }) }); const d = await r.json(); if(r.ok){ insertText('\n' + d.markdown + '\n'); extUrl=''; extTitle=''; statusMsg='Вставлено!'; } else { statusMsg = d.error || 'Ошибка'; }">
+                Вставить по URL
+            </button>
+            <span class="self-center text-xs text-stone-500" x-text="statusMsg"></span>
+        </div>
+
+        <div x-show="tab === 'write'">
+            <textarea asp-for="ContentRaw" id="md-input" rows="20" class="input font-mono text-sm leading-relaxed" placeholder="Пишите текст главы (Markdown, ::audio[Название](/media/id), [[chapter:id|Глава]])..."></textarea>
+        </div>
+        <div x-show="tab === 'preview'" class="fic-prose min-h-64 rounded-xl border border-stone-200 p-4 dark:border-zinc-800" x-html="previewHtml"></div>
+    </div>
+
+    <div class="card grid gap-3 sm:grid-cols-2">
+        <textarea asp-for="AuthorNoteBefore" rows="2" class="input" placeholder="Заметка автора перед главой"></textarea>
+        <textarea asp-for="AuthorNoteAfter" rows="2" class="input" placeholder="Послесловие автора"></textarea>
+    </div>
+
+    <div class="flex justify-end gap-3">
+        <button type="submit" class="btn btn-primary">Сохранить главу</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        const ta = document.getElementById('md-input');
+        function insertText(snippet) {
+            const start = ta.selectionStart, end = ta.selectionEnd;
+            ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+            ta.selectionStart = ta.selectionEnd = start + snippet.length;
+            ta.focus();
+        }
+        function wrapSelection(before, after) {
+            const start = ta.selectionStart, end = ta.selectionEnd;
+            const selected = ta.value.slice(start, end) || 'текст';
+            ta.value = ta.value.slice(0, start) + before + selected + after + ta.value.slice(end);
+            ta.selectionStart = start + before.length;
+            ta.selectionEnd = start + before.length + selected.length;
+            ta.focus();
+        }
+        async function uploadMedia(input) {
+            const file = input.files?.[0];
+            if (!file) return;
+            const fd = new FormData();
+            fd.append('file', file);
+            fd.append('fanficId', '@Model.Fic.Id');
+            fd.append('chapterId', '@Model.Chapter.Id');
+            const res = await fetch('/api/media/upload', {
+                method: 'POST',
+                headers: { 'RequestVerificationToken': document.querySelector('meta[name=csrf-token]').content },
+                body: fd
+            });
+            const data = await res.json();
+            if (res.ok) insertText('\n' + data.markdown + '\n');
+            else alert(data.error || 'Ошибка загрузки');
+            input.value = '';
+        }
+    </script>
+}

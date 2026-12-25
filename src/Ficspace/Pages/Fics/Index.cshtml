@@ -1,0 +1,99 @@
+@page "/fics"
+@model Ficspace.Pages.Fics.IndexModel
+@{
+    ViewData["Title"] = "Каталог фанфиков";
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.TotalCount / (double)Model.PageSize));
+}
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div>
+        <h1 class="text-2xl font-bold">Каталог фанфиков</h1>
+        <p class="text-sm text-stone-500 dark:text-zinc-400">Найдено работ: @Model.TotalCount</p>
+    </div>
+    <a href="/studio/fics/new" class="btn btn-primary">+ Добавить работу</a>
+</div>
+
+<form method="get" class="card mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+    <input type="text" name="q" value="@Model.Q" placeholder="Поиск по названию..." class="input lg:col-span-2" />
+    <select name="fandom" class="input">
+        <option value="">Любой фандом</option>
+        @foreach (var f in Model.AllFandoms)
+        {
+            <option value="@f.Slug" selected="@(Model.Fandom == f.Slug)">@f.Name</option>
+        }
+    </select>
+    <select name="tag" class="input">
+        <option value="">Любой тег</option>
+        @foreach (var t in Model.AllTags)
+        {
+            <option value="@t.Slug" selected="@(Model.Tag == t.Slug)">@t.Name</option>
+        }
+    </select>
+    <select name="rating" class="input">
+        <option value="">Любой рейтинг</option>
+        @foreach (ContentRating r in Enum.GetValues(typeof(ContentRating)))
+        {
+            <option value="@r" selected="@(Model.Rating == r)">@ContentAccessService.RatingLabel(r)</option>
+        }
+    </select>
+    <button type="submit" class="btn btn-primary">Найти</button>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="card text-center text-sm text-stone-500 dark:text-zinc-400">Ничего не найдено по выбранным фильтрам.</div>
+}
+else
+{
+    <div class="grid gap-4 md:grid-cols-2">
+        @foreach (var fic in Model.Items)
+        {
+            <article class="card flex flex-col justify-between">
+                <div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="badge bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                            @ContentAccessService.RatingBadge(fic.Rating)
+                        </span>
+                        <span class="badge bg-stone-100 text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
+                            @ContentAccessService.StatusLabel(fic.Status)
+                        </span>
+                        @foreach (var ff in fic.FanficFandoms)
+                        {
+                            <a href="/fandoms/@ff.Fandom.Slug" class="badge bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                @ff.Fandom.Name
+                            </a>
+                        }
+                    </div>
+                    <h2 class="mt-2 text-lg font-semibold">
+                        <a href="/fics/@fic.Slug" class="hover:text-indigo-600 dark:hover:text-indigo-400">@fic.Title</a>
+                    </h2>
+                    <p class="mt-1 text-xs text-stone-500 dark:text-zinc-400">
+                        <a href="/u/@fic.Author.UserName" class="hover:underline">@fic.Author.DisplayName</a>
+                        · Просмотров: @fic.ViewsCount
+                    </p>
+                    @if (!string.IsNullOrWhiteSpace(fic.Summary))
+                    {
+                        <p class="mt-2 line-clamp-3 text-sm text-stone-600 dark:text-zinc-300">@fic.Summary</p>
+                    }
+                </div>
+                <div class="mt-4 flex flex-wrap gap-1.5">
+                    @foreach (var ft in fic.FanficTags.Take(5))
+                    {
+                        <a href="/tags/@ft.Tag.Slug" class="badge bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-400">#@ft.Tag.Name</a>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="mt-8 flex items-center justify-center gap-2">
+            @for (var p = 1; p <= totalPages; p++)
+            {
+                <a href="/fics?q=@Model.Q&fandom=@Model.Fandom&tag=@Model.Tag&rating=@Model.Rating&pagenum=@p"
+                   class="btn @(p == Model.PageNum ? "btn-primary" : "btn-secondary") py-1.5">@p</a>
+            }
+        </div>
+    }
+}

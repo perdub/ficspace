@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@source "../Pages/**/*.cshtml";
+@source "../wwwroot/js/**/*.js";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
+}
+
+@layer base {
+  body {
+    @apply bg-stone-50 text-stone-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+  }
+
+  a {
+    @apply transition-colors;
+  }
+}
+
+.fic-prose {
+  font-size: var(--reader-font-size, 1.0625rem);
+  line-height: 1.75;
+}
+
+.fic-prose p {
+  @apply mb-4;
+}
+
+.fic-prose h1, .fic-prose h2, .fic-prose h3, .fic-prose h4 {
+  @apply mt-6 mb-3 font-semibold tracking-tight;
+}
+
+.fic-prose h2 { @apply text-2xl; }
+.fic-prose h3 { @apply text-xl; }
+
+.fic-prose blockquote {
+  @apply my-4 border-l-4 border-indigo-400 pl-4 italic text-stone-600 dark:text-zinc-400;
+}
+
+.fic-prose hr {
+  @apply my-8 border-stone-200 dark:border-zinc-800;
+}
+
+.fic-prose img {
+  @apply my-4 max-h-[36rem] w-auto cursor-zoom-in rounded-lg border border-stone-200 dark:border-zinc-800;
+}
+
+.fic-prose details {
+  @apply my-4 rounded-lg border border-stone-200 bg-stone-100/70 p-3 dark:border-zinc-800 dark:bg-zinc-900;
+}
+
+.fic-prose summary {
+  @apply cursor-pointer font-medium text-indigo-600 dark:text-indigo-400;
+}
+
+.fic-prose figure.audio-embed {
+  @apply my-5 rounded-xl border border-stone-200 bg-white p-3 shadow-xs dark:border-zinc-800 dark:bg-zinc-900;
+}
+
+.fic-prose figure.audio-embed figcaption {
+  @apply mb-2 text-sm font-medium text-stone-600 dark:text-zinc-400;
+}
+
+.fic-prose figure.audio-embed audio {
+  @apply w-full;
+}
+
+.fic-prose a.chapter-ref {
+  @apply font-medium text-indigo-600 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-500 dark:text-indigo-400 dark:decoration-indigo-700;
+}
+
+.card {
+  @apply rounded-2xl border border-stone-200/80 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900/70;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500;
+}
+
+.btn-primary {
+  @apply bg-indigo-600 text-white hover:bg-indigo-500 active:bg-indigo-700;
+}
+
+.btn-secondary {
+  @apply border border-stone-300 bg-white text-stone-800 hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800;
+}
+
+.btn-danger {
+  @apply bg-rose-600 text-white hover:bg-rose-500;
+}
+
+.input {
+  @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500;
+}
+
+.badge {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+}

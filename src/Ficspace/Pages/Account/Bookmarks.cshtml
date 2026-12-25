@@ -1,0 +1,24 @@
+@page "/account/bookmarks"
+@model Ficspace.Pages.Account.BookmarksModel
+@{
+    ViewData["Title"] = "Закладки и лайки";
+}
+
+<h1 class="mb-6 text-2xl font-bold">Закладки и лайки</h1>
+@if (Model.Items.Count == 0)
+{
+    <div class="card text-sm text-stone-500">Вы пока ничего не сохранили.</div>
+}
+else
+{
+    <div class="grid gap-4 md:grid-cols-2">
+        @foreach (var b in Model.Items)
+        {
+            <a href="/fics/@b.Fanfic.Slug" class="card hover:border-indigo-400">
+                <div class="badge bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">@b.Kind</div>
+                <h2 class="mt-2 font-semibold">@b.Fanfic.Title</h2>
+                <p class="text-xs text-stone-500">@b.Fanfic.Author.DisplayName</p>
+            </a>
+        }
+    </div>
+}

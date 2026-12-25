@@ -1,0 +1,66 @@
+@page "/fandoms/{slug}"
+@model Ficspace.Pages.Fandoms.DetailsModel
+@{
+    ViewData["Title"] = Model.Fandom.Name;
+}
+
+<div class="card mb-8">
+    <span class="badge bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-400">@Model.Fandom.Category</span>
+    <h1 class="mt-2 text-3xl font-bold">@Model.Fandom.Name</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Fandom.Description))
+    {
+        <p class="mt-2 text-sm text-stone-600 dark:text-zinc-400">@Model.Fandom.Description</p>
+    }
+</div>
+
+<div class="grid gap-8 lg:grid-cols-2">
+    <section>
+        <h2 class="mb-4 text-xl font-semibold">Работы (@Model.Fics.Count)</h2>
+        @if (Model.Fics.Count == 0)
+        {
+            <div class="card text-sm text-stone-500">В этом фандоме пока нет публичных работ.</div>
+        }
+        else
+        {
+            <div class="space-y-3">
+                @foreach (var fic in Model.Fics)
+                {
+                    <article class="card">
+                        <a href="/fics/@fic.Slug" class="font-semibold hover:text-indigo-600">@fic.Title</a>
+                        <p class="mt-1 text-xs text-stone-500">@fic.Author.DisplayName · @ContentAccessService.RatingBadge(fic.Rating)</p>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <section>
+        <h2 class="mb-4 text-xl font-semibold">Обсуждения / Форум (@Model.Threads.Count)</h2>
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="mb-3 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700">@Model.ErrorMessage</div>
+        }
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form method="post" asp-page-handler="Thread" class="card mb-4 space-y-2">
+                @Html.AntiForgeryToken()
+                <input asp-for="ThreadTitle" class="input" placeholder="Тема обсуждения (опционально)" />
+                <textarea asp-for="Body" rows="3" class="input" placeholder="Начать обсуждение..."></textarea>
+                <button type="submit" class="btn btn-primary">Опубликовать</button>
+            </form>
+        }
+        <div class="space-y-3">
+            @foreach (var t in Model.Threads)
+            {
+                <div class="card">
+                    @if (!string.IsNullOrWhiteSpace(t.ThreadTitle))
+                    {
+                        <h3 class="font-semibold">@t.ThreadTitle</h3>
+                    }
+                    <div class="text-xs text-stone-500">@t.Author.DisplayName · @t.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                    <div class="fic-prose mt-2 text-sm">@Html.Raw(Model.RenderBody(t.Body))</div>
+                </div>
+            }
+        </div>
+    </section>
+</div>

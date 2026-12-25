@@ -1,0 +1,138 @@
+@page "/studio/fics/{id:int}"
+@model Ficspace.Pages.Studio.Fics.ManageModel
+@{
+    ViewData["Title"] = $"Управление: {Model.Fic.Title}";
+}
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <a href="/studio" class="text-sm text-indigo-600 hover:underline">← В студию</a>
+        <h1 class="mt-1 text-2xl font-bold">@Model.Fic.Title</h1>
+    </div>
+    <a href="/fics/@Model.Fic.Slug" class="btn btn-secondary">Страница работы</a>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="mb-4 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700">@Model.ErrorMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.Message))
+{
+    <div class="mb-4 rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700">@Model.Message</div>
+}
+
+<div class="card mb-6 grid gap-6 md:grid-cols-2">
+    <div>
+        <div class="flex items-center justify-between text-sm">
+            <span class="font-medium">Квота медиа владельца</span>
+            <span class="text-stone-500">@((Model.OwnerQuota.UsedBytes / 1048576.0).ToString("F1")) / @((Model.OwnerQuota.LimitBytes / 1048576.0).ToString("F1")) МБ</span>
+        </div>
+        @{
+            var pct = Model.OwnerQuota.LimitBytes > 0 ? Math.Min(100, (int)(Model.OwnerQuota.UsedBytes * 100 / Model.OwnerQuota.LimitBytes)) : 100;
+        }
+        <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-zinc-800">
+            <div class="h-full rounded-full bg-indigo-600" style="width:@pct%"></div>
+        </div>
+        <p class="mt-1 text-xs text-stone-500">Файлы, загруженные соавторами в эту работу, расходуются из квоты владельца.</p>
+    </div>
+
+    <div>
+        <div class="mb-2 text-sm font-medium">Соавторы (@Model.CoAuthors.Count)</div>
+        <div class="mb-2 flex flex-wrap gap-1.5">
+            @foreach (var ca in Model.CoAuthors)
+            {
+                <span class="badge bg-stone-100 text-stone-700 dark:bg-zinc-800 dark:text-zinc-200">
+                    @ca.User.UserName
+                    <form method="post" asp-page-handler="RemoveCoAuthor" class="ml-1 inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="coAuthorId" value="@ca.UserId" />
+                        <button type="submit" class="text-rose-500 hover:text-rose-700" title="Удалить">×</button>
+                    </form>
+                </span>
+            }
+        </div>
+        <form method="post" asp-page-handler="AddCoAuthor" class="flex gap-2">
+            @Html.AntiForgeryToken()
+            <input asp-for="CoAuthorUserName" class="input py-1.5 text-xs" placeholder="username соавтора" />
+            <button type="submit" class="btn btn-secondary shrink-0 py-1.5 text-xs">Добавить</button>
+        </form>
+    </div>
+</div>
+
+<div class="grid gap-8 lg:grid-cols-2">
+    <form method="post" asp-page-handler="SaveInfo" class="card space-y-4">
+        @Html.AntiForgeryToken()
+        <h2 class="text-lg font-semibold">Информация и видимость</h2>
+        <input asp-for="Title" class="input" />
+        <textarea asp-for="Summary" rows="4" class="input"></textarea>
+        <div class="grid gap-3 sm:grid-cols-3">
+            <select asp-for="Status" class="input">
+                @foreach (FanficStatus s in Enum.GetValues(typeof(FanficStatus)))
+                {
+                    <option value="@s">@ContentAccessService.StatusLabel(s)</option>
+                }
+            </select>
+            <select asp-for="Rating" class="input">
+                @foreach (ContentRating r in Enum.GetValues(typeof(ContentRating)))
+                {
+                    <option value="@r">@ContentAccessService.RatingLabel(r)</option>
+                }
+            </select>
+            <select asp-for="Visibility" class="input">
+                @foreach (Visibility v in Enum.GetValues(typeof(Visibility)))
+                {
+                    <option value="@v">@ContentAccessService.VisibilityLabel(v)</option>
+                }
+            </select>
+        </div>
+        @if (Model.Fic.Visibility == Visibility.Unlisted && !string.IsNullOrEmpty(Model.Fic.ShareToken))
+        {
+            <div class="rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                Ссылка для доступа: <code>/fics/@Model.Fic.Slug?t=@Model.Fic.ShareToken</code>
+            </div>
+        }
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+    </form>
+
+    <section class="card space-y-4">
+        <h2 class="text-lg font-semibold">Главы (перетащите для сортировки)</h2>
+        <ul id="chapters-sortable" class="space-y-2">
+            @foreach (var ch in Model.Chapters)
+            {
+                <li data-id="@ch.Id" class="flex cursor-move items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
+                    <div>
+                        <span class="font-medium">⋮⋮ @ch.OrderIndex. @ch.Title</span>
+                        <div class="text-xs text-stone-500">@ContentAccessService.VisibilityLabel(ch.Visibility) · @ch.WordCount сл.</div>
+                    </div>
+                    <a href="/studio/chapters/@ch.Id/edit" class="btn btn-secondary py-1 text-xs">Редактор</a>
+                </li>
+            }
+        </ul>
+        <form method="post" asp-page-handler="Reorder" id="reorder-form" class="hidden">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ChapterOrderCsv" id="chapter-order-csv" />
+        </form>
+        <form method="post" asp-page-handler="AddChapter" class="flex gap-2 border-t border-stone-200 pt-4 dark:border-zinc-800">
+            @Html.AntiForgeryToken()
+            <input asp-for="NewChapterTitle" class="input" placeholder="Название новой главы" />
+            <button type="submit" class="btn btn-primary shrink-0">+ Глава</button>
+        </form>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+    <script>
+        const list = document.getElementById('chapters-sortable');
+        if (list) {
+            Sortable.create(list, {
+                animation: 150,
+                onEnd: () => {
+                    const ids = Array.from(list.children).map(el => el.dataset.id).join(',');
+                    document.getElementById('chapter-order-csv').value = ids;
+                    document.getElementById('reorder-form').submit();
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,135 @@
+@page "/read/{ficSlug}/{order:int}"
+@model Ficspace.Pages.Read.IndexModel
+@{
+    ViewData["Title"] = $"{Model.Chapter.Title} — {Model.Fic.Title}";
+}
+
+<div x-data="{ fontSize: Number(localStorage.getItem('fs-reader-size') || 17), wide: localStorage.getItem('fs-reader-wide') === 'true', ageOk: localStorage.getItem('fs-age-ok') === 'true' }">
+    @if (Model.Fic.Rating == ContentRating.Explicit)
+    {
+        <div x-show="!ageOk" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+            <div class="card max-w-md text-center">
+                <h2 class="text-xl font-bold">Контент 18+</h2>
+                <p class="mt-2 text-sm text-stone-600 dark:text-zinc-400">
+                    Работа помечена как взрослая. Подтвердите, что вам исполнилось 18 лет.
+                </p>
+                <div class="mt-5 flex justify-center gap-3">
+                    <a href="/fics" class="btn btn-secondary">Вернуться</a>
+                    <button type="button" class="btn btn-primary" @@click="ageOk = true; localStorage.setItem('fs-age-ok', 'true')">Мне есть 18</button>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="mx-auto transition-all" :class="wide ? 'max-w-5xl' : 'max-w-3xl'">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <a href="/fics/@Model.Fic.Slug" class="text-sm text-indigo-600 hover:underline dark:text-indigo-400">← @Model.Fic.Title</a>
+                <h1 class="mt-1 text-2xl font-bold">@Model.Chapter.OrderIndex. @Model.Chapter.Title</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" @@click="fontSize = Math.max(13, fontSize - 1); localStorage.setItem('fs-reader-size', fontSize)">A-</button>
+                <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" @@click="fontSize = Math.min(26, fontSize + 1); localStorage.setItem('fs-reader-size', fontSize)">A+</button>
+                <button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" @@click="wide = !wide; localStorage.setItem('fs-reader-wide', wide)">
+                    <span x-text="wide ? 'Узко' : 'Широко'"></span>
+                </button>
+            </div>
+        </div>
+
+        <article class="card" :style="`--reader-font-size: ${fontSize}px`">
+            @if (!string.IsNullOrWhiteSpace(Model.Chapter.AuthorNoteBefore))
+            {
+                <div class="mb-6 rounded-xl bg-indigo-50/70 p-4 text-sm text-stone-700 dark:bg-indigo-950/30 dark:text-zinc-300">
+                    <div class="mb-1 text-xs font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">Заметка автора</div>
+                    @Model.Chapter.AuthorNoteBefore
+                </div>
+            }
+
+            <div class="fic-prose" id="chapter-content">
+                @Html.Raw(Model.Chapter.ContentHtml)
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Chapter.AuthorNoteAfter))
+            {
+                <div class="mt-8 rounded-xl bg-stone-100 p-4 text-sm text-stone-700 dark:bg-zinc-800/70 dark:text-zinc-300">
+                    <div class="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-zinc-400">Послесловие автора</div>
+                    @Model.Chapter.AuthorNoteAfter
+                </div>
+            }
+        </article>
+
+        <nav class="my-6 flex items-center justify-between gap-3">
+            @if (Model.PrevChapter is not null)
+            {
+                <a href="/read/@Model.Fic.Slug/@Model.PrevChapter.OrderIndex" class="btn btn-secondary">← Глава @Model.PrevChapter.OrderIndex</a>
+            }
+            else
+            {
+                <span></span>
+            }
+
+            @if (Model.NextChapter is not null)
+            {
+                <a href="/read/@Model.Fic.Slug/@Model.NextChapter.OrderIndex" class="btn btn-primary">Глава @Model.NextChapter.OrderIndex →</a>
+            }
+        </nav>
+
+        <section class="card">
+            <h2 class="mb-4 text-lg font-semibold">Комментарии к главе (@Model.Comments.Count)</h2>
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="mb-3 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">@Model.ErrorMessage</div>
+            }
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <form method="post" asp-page-handler="Comment" class="mb-6 space-y-2">
+                    @Html.AntiForgeryToken()
+                    <textarea name="NewComment" rows="3" class="input" placeholder="Поделитесь впечатлением о главе..."></textarea>
+                    <button type="submit" class="btn btn-primary">Отправить</button>
+                </form>
+            }
+            <div class="space-y-3">
+                @foreach (var c in Model.Comments)
+                {
+                    <div class="rounded-xl border border-stone-200/70 p-3 dark:border-zinc-800">
+                        <div class="text-xs text-stone-500 dark:text-zinc-400">
+                            <span class="font-semibold text-stone-800 dark:text-zinc-200">@c.Author.DisplayName</span>
+                            · @c.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                        </div>
+                        <div class="fic-prose mt-1 text-sm">@Html.Raw(Model.RenderCommentBody(c.Body))</div>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://unpkg.com/photoswipe@5.4.4/dist/photoswipe.css" />
+    <script type="module">
+        import PhotoSwipeLightbox from 'https://unpkg.com/photoswipe@5.4.4/dist/photoswipe-lightbox.esm.js';
+        const imgs = document.querySelectorAll('#chapter-content img');
+        imgs.forEach((img) => {
+            if (img.parentElement?.tagName !== 'A') {
+                const a = document.createElement('a');
+                a.href = img.src;
+                a.dataset.pswpWidth = img.naturalWidth || 1200;
+                a.dataset.pswpHeight = img.naturalHeight || 800;
+                img.addEventListener('load', () => {
+                    a.dataset.pswpWidth = img.naturalWidth || 1200;
+                    a.dataset.pswpHeight = img.naturalHeight || 800;
+                });
+                img.replaceWith(a);
+                a.appendChild(img);
+            }
+        });
+        if (imgs.length > 0) {
+            const lightbox = new PhotoSwipeLightbox({
+                gallery: '#chapter-content',
+                children: 'a[data-pswp-width]',
+                pswpModule: () => import('https://unpkg.com/photoswipe@5.4.4/dist/photoswipe.esm.js')
+            });
+            lightbox.init();
+        }
+    </script>
+}

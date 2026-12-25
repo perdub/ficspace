@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/.idea/
+**/node_modules/
+**/App_Data/
+.git/
+.github/
+.env
+*.user
+*.suo
+*.log

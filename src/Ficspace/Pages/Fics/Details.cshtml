@@ -1,0 +1,146 @@
+@page "/fics/{slug}"
+@model Ficspace.Pages.Fics.DetailsModel
+@{
+    ViewData["Title"] = Model.Fic.Title;
+}
+
+<article class="card mb-8">
+    <div class="flex flex-col gap-6 md:flex-row">
+        @if (Model.Fic.CoverMediaId is Guid coverId)
+        {
+            <img src="/media/@coverId" alt="@Model.Fic.Title" class="h-64 w-44 shrink-0 rounded-xl object-cover border border-stone-200 dark:border-zinc-800" />
+        }
+        <div class="flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="badge bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                    @ContentAccessService.RatingLabel(Model.Fic.Rating)
+                </span>
+                <span class="badge bg-stone-100 text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
+                    @ContentAccessService.StatusLabel(Model.Fic.Status)
+                </span>
+                <span class="badge bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                    @ContentAccessService.VisibilityLabel(Model.Fic.Visibility)
+                </span>
+            </div>
+
+            <h1 class="mt-3 text-3xl font-bold tracking-tight">@Model.Fic.Title</h1>
+            <p class="mt-1 text-sm text-stone-500 dark:text-zinc-400">
+                Автор: <a href="/u/@Model.Fic.Author.UserName" class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">@Model.Fic.Author.DisplayName</a>
+                · Просмотров: @Model.Fic.ViewsCount
+            </p>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Fic.Summary))
+            {
+                <p class="mt-4 whitespace-pre-line text-sm leading-relaxed text-stone-700 dark:text-zinc-300">@Model.Fic.Summary</p>
+            }
+
+            <div class="mt-4 flex flex-wrap gap-1.5">
+                @foreach (var ff in Model.Fic.FanficFandoms)
+                {
+                    <a href="/fandoms/@ff.Fandom.Slug" class="badge bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">@ff.Fandom.Name</a>
+                }
+                @foreach (var ft in Model.Fic.FanficTags)
+                {
+                    <a href="/tags/@ft.Tag.Slug" class="badge bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-300">#@ft.Tag.Name</a>
+                }
+            </div>
+
+            <div class="mt-6 flex flex-wrap items-center gap-3" x-data="{ liked: @Model.IsLiked.ToString().ToLowerInvariant(), count: @Model.LikesCount }">
+                @if (Model.VisibleChapters.Count > 0)
+                {
+                    <a href="/read/@Model.Fic.Slug/@Model.VisibleChapters[0].OrderIndex" class="btn btn-primary">Начать чтение</a>
+                }
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <button type="button" class="btn btn-secondary"
+                            @@click="const res = await fetch('/api/fics/@Model.Fic.Id/bookmark', { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ kind: 0 }) }); if (res.ok) { const d = await res.json(); liked = d.active; count = d.count; }">
+                        <span x-text="liked ? '♥ В понравившихся' : '♡ Нравится'"></span>
+                        (<span x-text="count"></span>)
+                    </button>
+                }
+                @if (Model.IsOwner)
+                {
+                    <a href="/studio/fics/@Model.Fic.Id" class="btn btn-secondary">Управлять работой</a>
+                }
+            </div>
+        </div>
+    </div>
+</article>
+
+<section class="card mb-8">
+    <h2 class="mb-4 text-xl font-semibold">Оглавление (@Model.VisibleChapters.Count)</h2>
+    @if (Model.VisibleChapters.Count == 0)
+    {
+        <p class="text-sm text-stone-500 dark:text-zinc-400">Глав пока нет.</p>
+    }
+    else
+    {
+        <ol class="divide-y divide-stone-200/70 dark:divide-zinc-800">
+            @foreach (var ch in Model.VisibleChapters)
+            {
+                <li class="flex items-center justify-between gap-4 py-3">
+                    <a href="/read/@Model.Fic.Slug/@ch.OrderIndex" class="font-medium hover:text-indigo-600 dark:hover:text-indigo-400">
+                        @ch.OrderIndex. @ch.Title
+                    </a>
+                    <div class="flex items-center gap-2 text-xs text-stone-500 dark:text-zinc-400">
+                        <span>@ch.WordCount сл.</span>
+                        @if (ch.Visibility != Visibility.Public)
+                        {
+                            <span class="badge bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">@ContentAccessService.VisibilityLabel(ch.Visibility)</span>
+                        }
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+<section class="card">
+    <h2 class="mb-4 text-xl font-semibold">Комментарии (@Model.Comments.Count)</h2>
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="mb-4 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">@Model.ErrorMessage</div>
+    }
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <form method="post" asp-page-handler="Comment" class="mb-6 space-y-2">
+            @Html.AntiForgeryToken()
+            <textarea name="NewComment" rows="3" class="input" placeholder="Оставьте отзыв (поддерживается Markdown)..."></textarea>
+            <button type="submit" class="btn btn-primary">Отправить</button>
+        </form>
+    }
+    else
+    {
+        <p class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
+            <a href="/account/login" class="text-indigo-600 underline">Войдите</a>, чтобы оставить комментарий.
+        </p>
+    }
+
+    <div class="space-y-4">
+        @foreach (var c in Model.Comments)
+        {
+            <div class="rounded-xl border border-stone-200/70 p-4 dark:border-zinc-800">
+                <div class="text-xs text-stone-500 dark:text-zinc-400">
+                    <a href="/u/@c.Author.UserName" class="font-semibold text-stone-800 hover:underline dark:text-zinc-200">@c.Author.DisplayName</a>
+                    · @c.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                </div>
+                <div class="fic-prose mt-2 text-sm">@Html.Raw(Model.RenderCommentBody(c.Body))</div>
+                @if (c.Replies.Count > 0)
+                {
+                    <div class="mt-3 space-y-2 border-l-2 border-stone-200 pl-4 dark:border-zinc-800">
+                        @foreach (var r in c.Replies.OrderBy(x => x.CreatedAt))
+                        {
+                            <div>
+                                <div class="text-xs text-stone-500 dark:text-zinc-400">
+                                    <span class="font-semibold">@r.Author.DisplayName</span>
+                                    · @r.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                </div>
+                                <div class="fic-prose mt-1 text-sm">@Html.Raw(Model.RenderCommentBody(r.Body))</div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

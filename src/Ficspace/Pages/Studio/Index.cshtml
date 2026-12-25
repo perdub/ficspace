@@ -1,0 +1,40 @@
+@page "/studio"
+@model Ficspace.Pages.Studio.IndexModel
+@{
+    ViewData["Title"] = "Студия автора";
+}
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div>
+        <h1 class="text-2xl font-bold">Студия автора</h1>
+        <p class="text-sm text-stone-500">Управление работами отдельно от редактора глав.</p>
+    </div>
+    <a href="/studio/fics/new" class="btn btn-primary">+ Новый фанфик</a>
+</div>
+
+@if (Model.MyFics.Count == 0)
+{
+    <div class="card text-center text-sm text-stone-500">У вас пока нет работ. Создайте первую!</div>
+}
+else
+{
+    <div class="space-y-3">
+        @foreach (var fic in Model.MyFics)
+        {
+            <div class="card flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="badge bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">@ContentAccessService.RatingBadge(fic.Rating)</span>
+                        <span class="badge bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">@ContentAccessService.VisibilityLabel(fic.Visibility)</span>
+                        <span class="text-xs text-stone-500">@fic.Chapters.Count глав</span>
+                    </div>
+                    <h2 class="mt-1 text-lg font-semibold">@fic.Title</h2>
+                </div>
+                <div class="flex gap-2">
+                    <a href="/fics/@fic.Slug" class="btn btn-secondary py-1.5">Открыть</a>
+                    <a href="/studio/fics/@fic.Id" class="btn btn-primary py-1.5">Управлять</a>
+                </div>
+            </div>
+        }
+    </div>
+}

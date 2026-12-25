@@ -1,0 +1,41 @@
+@page "/admin/slugs"
+@model Ficspace.Pages.Admin.SlugsModel
+@{
+    ViewData["Title"] = "Заявки на короткие адреса";
+}
+
+<div class="mb-6 flex items-center gap-4">
+    <h1 class="text-2xl font-bold">Админка: короткие адреса</h1>
+    <a href="/admin/scopes" class="btn btn-secondary py-1.5">Скоупы и лимиты →</a>
+</div>
+
+<div class="space-y-3">
+    @foreach (var r in Model.Requests)
+    {
+        <div class="card flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <div class="font-semibold">/@r.RequestedSlug <span class="badge ml-2 bg-stone-100 text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">@r.Status</span></div>
+                <div class="text-xs text-stone-500">От: @r.Requester.UserName · Цель: @r.TargetType → @r.TargetId</div>
+                @if (!string.IsNullOrWhiteSpace(r.Comment))
+                {
+                    <p class="mt-1 text-sm text-stone-600 dark:text-zinc-400">@r.Comment</p>
+                }
+            </div>
+            @if (r.Status == ClaimStatus.Pending)
+            {
+                <div class="flex gap-2">
+                    <form method="post" asp-page-handler="Approve">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <button type="submit" class="btn btn-primary py-1.5">Одобрить</button>
+                    </form>
+                    <form method="post" asp-page-handler="Reject">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <button type="submit" class="btn btn-danger py-1.5">Отклонить</button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+</div>

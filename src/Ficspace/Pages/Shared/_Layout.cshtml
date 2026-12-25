@@ -1,0 +1,96 @@
+﻿@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var tokens = Antiforgery.GetAndStoreTokens(Context);
+}
+<!DOCTYPE html>
+<html lang="ru" x-data="{ dark: localStorage.getItem('fs-theme') === 'dark' }" :class="{ 'dark': dark }">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf-token" content="@tokens.RequestToken" />
+    <title>@ViewData["Title"] — Ficspace</title>
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <script>
+        if (localStorage.getItem('fs-theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+    <script defer src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/axios@1.8.4/dist/axios.min.js"></script>
+    <script defer src="~/js/http.js" asp-append-version="true"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="flex min-h-screen flex-col">
+    <header class="sticky top-0 z-30 border-b border-stone-200/80 bg-white/85 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/85">
+        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+            <div class="flex items-center gap-6">
+                <a href="/" class="text-lg font-bold tracking-tight text-indigo-600 dark:text-indigo-400">
+                    ficspace
+                </a>
+                <nav class="hidden items-center gap-4 text-sm font-medium text-stone-600 sm:flex dark:text-zinc-300">
+                    <a href="/fics" class="hover:text-indigo-600 dark:hover:text-indigo-400">Фанфики</a>
+                    <a href="/fandoms" class="hover:text-indigo-600 dark:hover:text-indigo-400">Фандомы</a>
+                    <a href="/rules" class="hover:text-indigo-600 dark:hover:text-indigo-400">Правила</a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a href="/studio" class="hover:text-indigo-600 dark:hover:text-indigo-400">Студия</a>
+                    }
+                    @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Moderator))
+                    {
+                        <a href="/admin/security" class="text-amber-600 hover:text-amber-500 dark:text-amber-400">Админка</a>
+                    }
+                </nav>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button"
+                        class="btn btn-secondary px-2.5 py-1.5 text-xs"
+                        @@click="dark = !dark; localStorage.setItem('fs-theme', dark ? 'dark' : 'light')"
+                        title="Сменить тему">
+                    <span x-show="!dark">Тёмная</span>
+                    <span x-show="dark">Светлая</span>
+                </button>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a href="/account/bookmarks" class="btn btn-secondary hidden py-1.5 sm:inline-flex">Закладки</a>
+                    <a href="/u/@User.Identity.Name" class="btn btn-secondary py-1.5">@User.Identity.Name</a>
+                    <form method="post" action="/account/logout" class="inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-secondary py-1.5">Выйти</button>
+                    </form>
+                }
+                else
+                {
+                    <a href="/account/login" class="btn btn-secondary py-1.5">Войти</a>
+                    <a href="/account/register" class="btn btn-primary py-1.5">Регистрация</a>
+                }
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        @RenderBody()
+    </main>
+
+    <footer class="border-t border-stone-200/80 py-6 text-center text-xs text-stone-500 dark:border-zinc-800 dark:text-zinc-500">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4">
+            <span>Ficspace — тексты и истории публикуются авторами без гарантий со стороны платформы.</span>
+            <div class="flex gap-4">
+                <a href="/rules" class="hover:underline">Правила и ответственность</a>
+                <a href="/fics" class="hover:underline">Каталог</a>
+                <a href="/fandoms" class="hover:underline">Фандомы</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.body.addEventListener('htmx:configRequest', (evt) => {
+            const token = document.querySelector('meta[name="csrf-token"]')?.content;
+            if (token) evt.detail.headers['RequestVerificationToken'] = token;
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

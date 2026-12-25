@@ -1,0 +1,49 @@
+@page "/fandoms"
+@model Ficspace.Pages.Fandoms.IndexModel
+@{
+    ViewData["Title"] = "Фандомы";
+}
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-2xl font-bold">Фандомы и обсуждения</h1>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="mb-4 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">@Model.ErrorMessage</div>
+}
+
+<div class="grid gap-8 lg:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-2 lg:col-span-2">
+        @foreach (var f in Model.Items)
+        {
+            <a href="/fandoms/@f.Slug" class="card hover:border-indigo-400">
+                <div class="badge bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-400">@f.Category</div>
+                <h2 class="mt-2 text-lg font-semibold">@f.Name</h2>
+                @if (!string.IsNullOrWhiteSpace(f.Description))
+                {
+                    <p class="mt-1 line-clamp-2 text-sm text-stone-500 dark:text-zinc-400">@f.Description</p>
+                }
+            </a>
+        }
+    </div>
+
+    <aside class="card h-fit">
+        <h2 class="text-lg font-semibold">Создать фандом</h2>
+        <p class="mt-1 text-xs text-stone-500 dark:text-zinc-400">По умолчанию доступно до 5 фандомов в день (управляется скоупом <code>fandom.create</code>).</p>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form method="post" asp-page-handler="Create" class="mt-4 space-y-3">
+                @Html.AntiForgeryToken()
+                <input asp-for="Name" class="input" placeholder="Название фандома" />
+                <input asp-for="Category" class="input" placeholder="Категория (Аниме, Игры, Книги...)" />
+                <textarea asp-for="Description" rows="2" class="input" placeholder="Короткое описание"></textarea>
+                <button type="submit" class="btn btn-primary w-full">Создать</button>
+            </form>
+        }
+        else
+        {
+            <p class="mt-3 text-sm text-stone-500"><a href="/account/login" class="text-indigo-600 underline">Войдите</a>, чтобы создавать фандомы.</p>
+        }
+    </aside>
+</div>

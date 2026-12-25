@@ -1,0 +1,57 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ficspace}
+      POSTGRES_USER: ${POSTGRES_USER:-ficspace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ficspace_dev_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ficspace} -d ${POSTGRES_DB:-ficspace}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${POSTGRES_DB:-ficspace};Username=${POSTGRES_USER:-ficspace};Password=${POSTGRES_PASSWORD:-ficspace_dev_password}"
+      Ficspace__ApplyMigrationsOnStartup: ${APPLY_MIGRATIONS:-true}
+      Ficspace__SeedAdminEmail: ${SEED_ADMIN_EMAIL:-admin@ficspace.local}
+      Ficspace__SeedAdminPassword: ${SEED_ADMIN_PASSWORD:-}
+      Ficspace__Storage__UploadsPath: /app/App_Data/uploads
+      Ficspace__Storage__ExternalCachePath: /app/App_Data/media-cache
+      Ficspace__Storage__DefaultUserQuotaBytes: ${USER_QUOTA_BYTES:-20971520}
+      Ficspace__Storage__MaxImageBytes: ${MAX_IMAGE_BYTES:-5242880}
+      Ficspace__Storage__MaxAudioBytes: ${MAX_AUDIO_BYTES:-26214400}
+      Ficspace__Storage__ExternalCacheMaxBytes: ${EXTERNAL_CACHE_MAX_BYTES:-2147483648}
+      Ficspace__Storage__ExternalCacheTtlDays: ${EXTERNAL_CACHE_TTL_DAYS:-7}
+      Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Ficspace__Security__PowDifficulty: ${POW_DIFFICULTY:-1}
+      Ficspace__Security__MemoryKb: ${POW_MEMORY_KB:-8192}
+      Ficspace__Security__Iterations: ${POW_ITERATIONS:-2}
+      Ficspace__Security__Parallelism: ${POW_PARALLELISM:-1}
+      Ficspace__Security__TurnstileSiteKey: ${TURNSTILE_SITE_KEY:-}
+      Ficspace__Security__TurnstileSecretKey: ${TURNSTILE_SECRET_KEY:-}
+    volumes:
+      - uploads:/app/App_Data/uploads
+      - media_cache:/app/App_Data/media-cache
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+volumes:
+  pgdata:
+  uploads:
+  media_cache:
