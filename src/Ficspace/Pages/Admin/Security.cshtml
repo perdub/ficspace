@@ -69,3 +69,31 @@
 
     <button type="submit" class="btn btn-primary">Сохранить настройки</button>
 </form>
+
+<section class="card mt-8 space-y-4">
+    <h2 class="text-lg font-semibold">Таблица настроек <code>AppSettings</code> (key-value в PostgreSQL)</h2>
+    <form method="post" asp-page-handler="SetKv" class="grid gap-2 sm:grid-cols-4">
+        @Html.AntiForgeryToken()
+        <input asp-for="SettingKey" class="input font-mono text-xs" placeholder="storage.user_quota_bytes" />
+        <input asp-for="SettingValue" class="input font-mono text-xs" placeholder="значение" />
+        <input asp-for="SettingDescription" class="input text-xs" placeholder="описание (опционально)" />
+        <button type="submit" class="btn btn-secondary text-xs">Сохранить ключ</button>
+    </form>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+            <thead class="border-b border-stone-200 text-stone-500 dark:border-zinc-800">
+                <tr><th class="py-2 pr-3">Key</th><th class="py-2 pr-3">Value</th><th class="py-2">Описание</th></tr>
+            </thead>
+            <tbody class="divide-y divide-stone-200/70 dark:divide-zinc-800">
+                @foreach (var kv in Model.KeyValueSettings)
+                {
+                    <tr>
+                        <td class="py-2 pr-3 font-mono font-medium">@kv.Key</td>
+                        <td class="py-2 pr-3 font-mono text-stone-600 dark:text-zinc-300">@kv.Value</td>
+                        <td class="py-2 text-stone-500">@kv.Description</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

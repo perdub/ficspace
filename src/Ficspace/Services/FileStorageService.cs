@@ -5,8 +5,17 @@ namespace Ficspace.Services;
 
 public sealed class StorageOptions
 {
-    public string UploadsPath { get; set; } = "App_Data/uploads";
-    public string ExternalCachePath { get; set; } = "App_Data/media-cache";
+    public string DataPath { get; set; } = "App_Data";
+    public string UploadsPath
+    {
+        get => field ?? Path.Combine(DataPath, "uploads");
+        set => field = value;
+    }
+    public string ExternalCachePath
+    {
+        get => field ?? Path.Combine(DataPath, "media-cache");
+        set => field = value;
+    }
     public long DefaultUserQuotaBytes { get; set; } = 20 * 1024 * 1024; // 20 MB per user
     public long MaxImageBytes { get; set; } = 5 * 1024 * 1024;
     public long MaxAudioBytes { get; set; } = 25 * 1024 * 1024;

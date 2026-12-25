@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Ficspace.Data;
 using Ficspace.Data.Entities;
 using Ficspace.Security;
+using Ficspace.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Ficspace.Pages.Admin;
 
 [Authorize(Policy = "RequireAdmin")]
-public class SecurityModel(AppDbContext db, ISecuritySettingsService settingsService) : PageModel
+public class SecurityModel(AppDbContext db, ISecuritySettingsService settingsService, IAppSettingsService appSettings) : PageModel
 {
     public int UsersCount { get; set; }
     public int FanficsCount { get; set; }
@@ -19,6 +20,7 @@ public class SecurityModel(AppDbContext db, ISecuritySettingsService settingsSer
     public long TotalMediaBytes { get; set; }
     public int PendingClaimsCount { get; set; }
     public int ActiveOverridesCount { get; set; }
+    public List<AppSetting> KeyValueSettings { get; set; } = [];
     public string? Message { get; set; }
 
     [BindProperty] public int PowDifficulty { get; set; } = 1;
@@ -28,6 +30,20 @@ public class SecurityModel(AppDbContext db, ISecuritySettingsService settingsSer
     [BindProperty] public string ChallengePaths { get; set; } = string.Empty;
     [BindProperty] public bool RequireBodyHashHeader { get; set; }
     [BindProperty] public int DefaultUserQuotaMb { get; set; } = 20;
+    [BindProperty] public string? SettingKey { get; set; }
+    [BindProperty] public string? SettingValue { get; set; }
+    [BindProperty] public string? SettingDescription { get; set; }
+
+    public async Task<IActionResult> OnPostSetKvAsync(CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(SettingKey))
+        {
+            await appSettings.SetAsync(SettingKey, SettingValue ?? string.Empty, SettingDescription, ct);
+            Message = $"Параметр '{SettingKey}' сохранён в таблице AppSettings.";
+        }
+        await OnGetAsync(ct);
+        return Page();
+    }
 
     public async Task OnGetAsync(CancellationToken ct)
     {
@@ -77,5 +93,6 @@ public class SecurityModel(AppDbContext db, ISecuritySettingsService settingsSer
         TotalMediaBytes = await db.MediaAssets.SumAsync(m => (long?)m.SizeBytes, ct) ?? 0;
         PendingClaimsCount = await db.SlugClaimRequests.CountAsync(r => r.Status == ClaimStatus.Pending, ct);
         ActiveOverridesCount = await db.UserPermissionOverrides.CountAsync(ct);
+        KeyValueSettings = await db.AppSettings.AsNoTracking().OrderBy(s => s.Key).ToListAsync(ct);
     }
 }

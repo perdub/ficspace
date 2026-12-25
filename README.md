@@ -58,28 +58,19 @@ docker run -d \
   --name ficspace-app \
   --network ficspace-net \
   -p 8080:8080 \
-  -e ASPNETCORE_ENVIRONMENT=Production \
   -e ConnectionStrings__DefaultConnection="Host=ficspace-db;Port=5432;Database=ficspace;Username=ficspace;Password=change_me_in_production" \
   -e Ficspace__ApplyMigrationsOnStartup=true \
   -e Ficspace__SeedAdminEmail=admin@ficspace.local \
   -e Ficspace__SeedAdminPassword=change_me_admin \
-  -e Ficspace__Storage__DefaultUserQuotaBytes=20971520 \
-  -v ficspace_uploads:/app/App_Data/uploads \
-  -v ficspace_media_cache:/app/App_Data/media-cache \
+  -v ficspace_data:/app/data \
   ghcr.io/perdub/ficspace:latest
 ```
 
-## Основные переменные окружения
+## Переменные окружения и настройки `AppSettings`
 
-| Переменная | По умолчанию | Назначение |
-|---|---|---|
-| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | `ficspace` | Параметры PostgreSQL |
-| `APPLY_MIGRATIONS` | `true` | Инициализация/миграции БД при старте |
-| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | `admin@ficspace.local` / пусто | Создание стартового админа |
-| `USER_QUOTA_BYTES` | `20971520` (20 МБ) | Дефолтная квота медиа на пользователя |
-| `MAX_IMAGE_BYTES` / `MAX_AUDIO_BYTES` | `5 МБ` / `25 МБ` | Лимиты размера одного файла |
-| `POW_DIFFICULTY` / `POW_MEMORY_KB` / `POW_ITERATIONS` | `1` / `8192` / `2` | Базовые параметры Argon2id PoW |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | пусто | Включение Google OAuth |
+В переменных окружения оставлен только минимум для старта контейнера (`ConnectionStrings__DefaultConnection`, `Ficspace__Storage__DataPath=/app/data`, опционально `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`).
+
+Все остальные настройки (квота **20 МБ**, лимиты картинок/аудио, кэш внешних медиа, параметры **Argon2id PoW**, строгий хеш тела, Google OAuth, Turnstile) хранятся в **key-value таблице `AppSettings`** в PostgreSQL и редактируются прямо в `/admin/security`.
 
 ## CI/CD и очистка GHCR
 

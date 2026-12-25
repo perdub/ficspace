@@ -86,6 +86,31 @@ public static class SeedData
             );
         }
 
+        // Seed key-value AppSettings defaults
+        var defaultSettings = new (string Key, string Value, string Description)[]
+        {
+            (SettingKeys.DefaultUserQuotaBytes, "20971520", "Дефолтная квота медиа на пользователя (байт, 20 МБ)"),
+            (SettingKeys.MaxImageBytes, "5242880", "Макс. размер изображения (байт, 5 МБ)"),
+            (SettingKeys.MaxAudioBytes, "26214400", "Макс. размер аудио (байт, 25 МБ)"),
+            (SettingKeys.ExternalCacheMaxBytes, "2147483648", "Лимит кэша внешних медиа (байт, 2 ГБ)"),
+            (SettingKeys.ExternalCacheTtlDays, "7", "TTL кэша внешних медиа (дней)"),
+            (SettingKeys.PowDifficulty, "1", "Базовая сложность Argon2id PoW (нули hex)"),
+            (SettingKeys.PowMemoryKb, "8192", "Память Argon2id PoW (КБ)"),
+            (SettingKeys.PowIterations, "2", "Итерации Argon2id PoW"),
+            (SettingKeys.PowParallelism, "1", "Параллелизм Argon2id PoW"),
+            (SettingKeys.RequireBodyHash, "false", "Строго требовать хеш тела запроса для JSON API"),
+            (SettingKeys.GoogleClientId, "", "Google OAuth ClientId"),
+            (SettingKeys.GoogleClientSecret, "", "Google OAuth ClientSecret"),
+            (SettingKeys.TurnstileSiteKey, "", "Cloudflare Turnstile SiteKey"),
+            (SettingKeys.TurnstileSecretKey, "", "Cloudflare Turnstile SecretKey")
+        };
+
+        foreach (var (key, value, desc) in defaultSettings)
+        {
+            if (!await db.AppSettings.AnyAsync(x => x.Key == key))
+                db.AppSettings.Add(new AppSetting { Key = key, Value = value, Description = desc });
+        }
+
         await db.SaveChangesAsync();
 
         // Optional initial admin account from env/config

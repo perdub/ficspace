@@ -24,6 +24,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<VanitySlug> VanitySlugs => Set<VanitySlug>();
     public DbSet<SlugClaimRequest> SlugClaimRequests => Set<SlugClaimRequest>();
     public DbSet<SecuritySettings> SecuritySettings => Set<SecuritySettings>();
+    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -169,6 +170,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.RequestedSlug).HasMaxLength(64).IsRequired();
             e.Property(x => x.TargetId).HasMaxLength(128).IsRequired();
             e.HasOne(x => x.Requester).WithMany().HasForeignKey(x => x.RequesterId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<AppSetting>(e =>
+        {
+            e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(120);
+            e.Property(x => x.Value).HasMaxLength(4000);
+            e.Property(x => x.Description).HasMaxLength(300);
         });
     }
 }

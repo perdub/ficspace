@@ -25,33 +25,16 @@ services:
       db:
         condition: service_healthy
     environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${POSTGRES_DB:-ficspace};Username=${POSTGRES_USER:-ficspace};Password=${POSTGRES_PASSWORD:-ficspace_dev_password}"
-      Ficspace__ApplyMigrationsOnStartup: ${APPLY_MIGRATIONS:-true}
+      Ficspace__ApplyMigrationsOnStartup: "true"
+      Ficspace__Storage__DataPath: /app/data
       Ficspace__SeedAdminEmail: ${SEED_ADMIN_EMAIL:-admin@ficspace.local}
       Ficspace__SeedAdminPassword: ${SEED_ADMIN_PASSWORD:-}
-      Ficspace__Storage__UploadsPath: /app/App_Data/uploads
-      Ficspace__Storage__ExternalCachePath: /app/App_Data/media-cache
-      Ficspace__Storage__DefaultUserQuotaBytes: ${USER_QUOTA_BYTES:-20971520}
-      Ficspace__Storage__MaxImageBytes: ${MAX_IMAGE_BYTES:-5242880}
-      Ficspace__Storage__MaxAudioBytes: ${MAX_AUDIO_BYTES:-26214400}
-      Ficspace__Storage__ExternalCacheMaxBytes: ${EXTERNAL_CACHE_MAX_BYTES:-2147483648}
-      Ficspace__Storage__ExternalCacheTtlDays: ${EXTERNAL_CACHE_TTL_DAYS:-7}
-      Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
-      Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
-      Ficspace__Security__PowDifficulty: ${POW_DIFFICULTY:-1}
-      Ficspace__Security__MemoryKb: ${POW_MEMORY_KB:-8192}
-      Ficspace__Security__Iterations: ${POW_ITERATIONS:-2}
-      Ficspace__Security__Parallelism: ${POW_PARALLELISM:-1}
-      Ficspace__Security__TurnstileSiteKey: ${TURNSTILE_SITE_KEY:-}
-      Ficspace__Security__TurnstileSecretKey: ${TURNSTILE_SECRET_KEY:-}
     volumes:
-      - uploads:/app/App_Data/uploads
-      - media_cache:/app/App_Data/media-cache
+      - ficspace_data:/app/data
     ports:
       - "${APP_PORT:-8080}:8080"
 
 volumes:
   pgdata:
-  uploads:
-  media_cache:
+  ficspace_data:

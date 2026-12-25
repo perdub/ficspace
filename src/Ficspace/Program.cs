@@ -64,6 +64,7 @@ var powOptions = builder.Configuration.GetSection("Ficspace:Security").Get<PowOp
 builder.Services.AddSingleton(powOptions);
 
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IAppSettingsService, AppSettingsService>();
 builder.Services.AddSingleton<IPowService, PowService>();
 builder.Services.AddSingleton<ISecuritySettingsService, SecuritySettingsService>();
 builder.Services.AddSingleton<IContentRenderer, ContentRenderer>();
