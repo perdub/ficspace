@@ -64,6 +64,13 @@ var powOptions = builder.Configuration.GetSection("Ficspace:Security").Get<PowOp
 builder.Services.AddSingleton(powOptions);
 
 builder.Services.AddMemoryCache();
+builder.Services.AddOutputCache(options =>
+{
+    options.AddPolicy("public-pages", policy =>
+        policy.Expire(TimeSpan.FromSeconds(30))
+              .SetVaryByQuery("*")
+              .Cache());
+});
 builder.Services.AddSingleton<IAppSettingsService, AppSettingsService>();
 builder.Services.AddSingleton<IPowService, PowService>();
 builder.Services.AddSingleton<ISecuritySettingsService, SecuritySettingsService>();
@@ -136,6 +143,7 @@ app.UseForwardedHeaders();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter();
+app.UseOutputCache();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<BodyHashMiddleware>();

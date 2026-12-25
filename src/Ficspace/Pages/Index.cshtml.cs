@@ -3,8 +3,11 @@ using Ficspace.Data.Entities;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
+using Microsoft.AspNetCore.OutputCaching;
+
 namespace Ficspace.Pages;
 
+[OutputCache(PolicyName = "public-pages")]
 public class IndexModel(AppDbContext db) : PageModel
 {
     public List<Fanfic> LatestFics { get; set; } = [];
