@@ -61,8 +61,8 @@
         <label class="flex items-center gap-3 rounded-xl border border-stone-200 p-3 text-sm dark:border-zinc-800">
             <input asp-for="RequireBodyHashHeader" type="checkbox" class="rounded" />
             <span>
-                <strong>Строго требовать <code>X-Body-Sha256</code></strong> для JSON API
-                <span class="block text-xs text-stone-500">Автоматически добавляется на фронте через Axios-интерцептор (<code>window.fsHttp</code>).</span>
+                <strong>Строго требовать хеш тела</strong> для JSON API
+                <span class="block text-xs text-stone-500">Передаётся через Axios (<code>window.fsHttp</code>) в query-параметре с динамическим именем от хеша текущего UTC-часа.</span>
             </span>
         </label>
     </div>

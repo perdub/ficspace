@@ -14,6 +14,13 @@
             .join('');
     }
 
+    async function currentHourParamName() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const hourKey = `fs-bh|${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}-${pad(now.getUTCDate())}T${pad(now.getUTCHours())}`;
+        return (await sha256Hex(hourKey)).slice(0, 8);
+    }
+
     api.interceptors.request.use(async (config) => {
         const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
         if (csrf) {
@@ -26,7 +33,10 @@
             const payload = typeof config.data === 'string' ? config.data : JSON.stringify(config.data);
             config.data = payload;
             config.headers['Content-Type'] = 'application/json';
-            config.headers['X-Body-Sha256'] = await sha256Hex(payload);
+
+            const paramName = await currentHourParamName();
+            const bodyHash = await sha256Hex(payload);
+            config.params = Object.assign({}, config.params, { [paramName]: bodyHash });
         }
 
         return config;

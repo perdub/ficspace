@@ -156,8 +156,16 @@ public class SecurityAndMediaTests
     }
 
     [Fact]
-    public void BodyHashMiddleware_HexEquals_Verifies_Valid_And_Rejects_Mismatch()
+    public void BodyHashMiddleware_Computes_UtcHour_Param_And_Verifies_Hash()
     {
+        var now = new DateTimeOffset(2026, 12, 25, 17, 45, 0, TimeSpan.Zero);
+        var prev = now.AddHours(-1);
+        var keyNow = BodyHashMiddleware.ComputeParamName(now);
+        var keyPrev = BodyHashMiddleware.ComputeParamName(prev);
+
+        Assert.Equal(8, keyNow.Length);
+        Assert.NotEqual(keyNow, keyPrev);
+
         var body = Encoding.UTF8.GetBytes("{\"kind\":0}");
         var validHash = Convert.ToHexStringLower(SHA256.HashData(body));
         var wrongHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("{\"kind\":1}")));
